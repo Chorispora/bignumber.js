@@ -416,4 +416,21 @@ Test('squareRoot', function () {
     BigNumber.config({ RANGE: [-4, 1e9] });
     // sqrt(0.000000009) = 0.00009486...
     t('0', x, 5, 4);
+
+    // Narrowing RANGE after constructing a number must not restrict the
+    // intermediate Newton sum. Apply RANGE to the final rounded root.
+    var C = BigNumber.clone({ RANGE: 1e9, DECIMAL_PLACES: 6, ROUNDING_MODE: 4 });
+    var exact = new C('9801');
+    var rounded = new C('9999');
+    var overflow = new C('10000');
+    var huge = new C('1e100000000');
+    C.config({ RANGE: [-10, 1] });
+    Test.areEqual('99', exact.sqrt().toString());
+    Test.areEqual('99.995', rounded.sqrt().toString());
+    Test.areEqual('Infinity', overflow.sqrt().toString());
+    Test.areEqual('Infinity', huge.sqrt().toString());
+    C.config({ DECIMAL_PLACES: 0 });
+    Test.areEqual('Infinity', rounded.sqrt().toString());
+    Test.areEqual('-10,1', C.config().RANGE.toString());
+    Test.areEqual('Infinity', new C('100').toString());
 });

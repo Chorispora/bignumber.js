@@ -2584,8 +2584,29 @@ function clone(configObject) {
    * rounded according to DECIMAL_PLACES and ROUNDING_MODE.
    */
   P.squareRoot = P.sqrt = function () {
+    var r, maxExp = MAX_EXP;
+
+    // Avoid computing an enormous root whose exponent is already outside RANGE.
+    if (this.s === 1 && this.c && bitFloor(this.e / 2) > maxExp) {
+      return new BigNumber(1 / 0);
+    }
+
+    // The Newton sum can overflow even when the root is within RANGE
+    // (for example, after reducing RANGE on an existing BigNumber).
+    MAX_EXP = 1 / 0;
+    try {
+      r = squareRoot(this);
+    } finally {
+      MAX_EXP = maxExp;
+    }
+
+    // Apply the exponent limit to the rounded root, not its intermediates.
+    return new BigNumber(r);
+  };
+
+
+  function squareRoot(x) {
     var m, n, r, rep, t,
-      x = this,
       c = x.c,
       s = x.s,
       e = x.e,
@@ -2679,7 +2700,7 @@ function clone(configObject) {
     }
 
     return round(r, r.e + DECIMAL_PLACES + 1, ROUNDING_MODE, m);
-  };
+  }
 
 
   if (typeof BigInt == 'function') {
